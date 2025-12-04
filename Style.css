@@ -1,0 +1,507 @@
+/* --- UNIVERSAL QUIZ PRO - COMPLETE STYLE --- */
+
+/* 1. FONTS & IMPORTS */
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Roboto:wght@400;700&family=Monoton&display=swap');
+
+/* 2. BASIS VARIABLEN */
+:root {
+    --main-bg: #051105;
+    --container-bg: #102A10;
+    --text-color: #D3D3D3;
+    --accent-gold: #FFD700;
+    --accent-green: #ADFF2F;
+    --accent-red: #ff5555;
+    --accent-blue: #4682B4;
+    --font-main: 'Press Start 2P', monospace; /* Pixel Font */
+    --font-ui: 'Roboto', sans-serif; /* Lesbarer Font für Listen/Texte */
+    --border-style: 6px double var(--accent-gold);
+}
+
+/* 3. GLOBAL RESET & BODY */
+* { box-sizing: border-box; }
+
+body {
+    margin: 0; 
+    font-family: var(--font-main);
+    background: #000; 
+    color: var(--text-color);
+    display: flex; 
+    justify-content: center; 
+    align-items: flex-start; 
+    min-height: 100vh; 
+    padding: 10px; 
+    padding-top: env(safe-area-inset-top); /* Notch Support */
+    overflow-x: hidden;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Scrollbar Styling */
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: #000; }
+::-webkit-scrollbar-thumb { background: var(--accent-green); border: 2px solid #000; }
+
+/* 4. LAYOUT CONTAINER */
+.game-container {
+    max-width: 1000px; 
+    width: 100%;
+    background: var(--container-bg); 
+    border: var(--border-style); 
+    box-shadow: 0 0 25px rgba(184, 134, 11, 0.4);
+    padding: 20px; 
+    min-height: 85vh; 
+    display: flex; 
+    flex-direction: column; 
+    position: relative;
+    transition: opacity 0.5s;
+}
+
+/* Helper Classes */
+.hidden { display: none !important; }
+.flex-center { display: flex; justify-content: center; align-items: center; }
+.flex-col { display: flex; flex-direction: column; }
+.gap-10 { gap: 10px; } .gap-20 { gap: 20px; } .wrap { flex-wrap: wrap; }
+.mt-10 { margin-top: 10px; } .mb-10 { margin-bottom: 10px; }
+.full-width { width: 100%; }
+.center-text { text-align: center; }
+.right-align { text-align: right; }
+.gold-text { color: var(--accent-gold); }
+.small-text { font-size: 10px; font-family: var(--font-ui); }
+.pre-wrap { white-space: pre-wrap; }
+.grow { flex-grow: 1; }
+
+/* 5. TOAST NOTIFICATIONS */
+#toastContainer {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+    z-index: 20000; display: flex; flex-direction: column; gap: 10px; 
+    width: 90%; max-width: 400px; pointer-events: none;
+}
+.toast {
+    background: #000; border: 2px solid var(--accent-green);
+    color: #fff; padding: 15px; text-align: center;
+    box-shadow: 0 0 15px rgba(0,0,0,0.8);
+    font-size: 10px; text-transform: uppercase;
+    animation: slideDown 0.3s ease-out;
+    pointer-events: auto;
+}
+.toast-error { border-color: var(--accent-red); color: var(--accent-red); }
+.toast-success { border-color: var(--accent-green); color: var(--accent-green); }
+.toast.fade-out { opacity: 0; transition: opacity 0.5s; }
+@keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* 6. INPUTS & BUTTONS */
+input, select, textarea {
+    background: #0d220d; border: 2px solid var(--accent-green);
+    color: var(--accent-gold); padding: 10px;
+    font-family: var(--font-main); font-size: 10px;
+    outline: none; width: 100%; margin-bottom: 5px;
+    box-shadow: inset 2px 2px 5px #000;
+}
+input:focus, select:focus, textarea:focus { border-color: #fff; box-shadow: 0 0 5px #fff; }
+
+button {
+    background: var(--accent-gold); color: #1A361A;
+    border: 3px solid var(--accent-gold); padding: 12px 20px;
+    font-family: var(--font-main); font-size: 10px;
+    cursor: pointer; text-transform: uppercase;
+    box-shadow: 4px 4px 0px #000; position: relative;
+    touch-action: manipulation;
+}
+button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0px #000; }
+button:disabled { filter: grayscale(1); cursor: not-allowed; opacity: 0.6; }
+
+/* Button Farben */
+.green-btn { background: #2E8B57; color: white; border-color: #2E8B57; }
+.blue-btn { background: #4682B4; color: white; border-color: #4682B4; }
+.red-btn { background: #8B0000; color: white; border-color: #ff5555; }
+.orange-btn { background: #FF8C00; color: black; border-color: #FF8C00; }
+.gray-btn { background: #555; color: white; border-color: #777; }
+.mini-btn { font-size: 8px !important; padding: 4px 8px !important; }
+.menu-btn { width: 100%; padding: 15px; margin-bottom: 8px; }
+
+/* Spezial Button Klassen */
+.teal { background: #20B2AA; color: white; border-color: #20B2AA; }
+.purple { background: #483D8B; color: white; border-color: #483D8B; }
+
+/* 7. SCREEN MANAGEMENT & HEADER */
+.screen {
+    flex-grow: 1; display: flex; flex-direction: column; 
+    align-items: center; width: 100%; animation: fadeIn 0.3s;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.header {
+    border-bottom: 4px dashed var(--accent-gold); 
+    padding-bottom: 10px; margin-bottom: 15px; 
+    text-align: center; position: relative;
+}
+.header h1 { font-size: 18px; margin: 0; color: var(--accent-gold); text-shadow: 2px 2px #000; }
+.topic { font-size: 10px; color: var(--accent-green); margin-top: 5px; }
+
+.top-controls {
+    position: absolute; top: 0; right: 0; 
+    display: flex; gap: 5px;
+}
+.icon-btn { padding: 5px 8px; font-size: 14px; min-width: 35px; background: #000; color: var(--accent-green); border: 1px solid var(--accent-green); }
+
+.stats {
+    display: flex; justify-content: space-between; flex-wrap: wrap;
+    font-size: 10px; margin-bottom: 10px; color: #aaa; border-bottom: 1px solid #333; padding-bottom: 5px;
+}
+.stats span { color: var(--accent-gold); margin-right: 10px; }
+
+#progressBarContainer {
+    height: 10px; background: #000; border: 2px solid #333; margin-bottom: 20px;
+}
+#progressBarFill {
+    height: 100%; background: repeating-linear-gradient(45deg, var(--accent-green), var(--accent-green) 10px, #7CFC00 10px, #7CFC00 20px);
+    width: 0%; transition: width 0.3s;
+}
+
+/* 8. AUTH SCREEN */
+.intro-box {
+    border: 4px double var(--accent-gold); padding: 30px;
+    background: rgba(0,0,0,0.5); max-width: 500px; width: 90%;
+    text-align: center; box-shadow: 0 0 20px rgba(255, 215, 0, 0.2);
+}
+.auth-input { text-align: center; margin-bottom: 15px; }
+.error-msg { color: var(--accent-red); font-size: 10px; height: 20px; }
+.hint-text { font-size: 8px; color: #666; margin-top: 15px; }
+
+/* 9. START SCREEN */
+.file-upload-wrapper {
+    border: 2px dashed var(--accent-green); padding: 20px;
+    background: rgba(0,0,0,0.3); width: 100%; text-align: center;
+    margin: 15px 0;
+}
+.custom-file-upload {
+    display: inline-block; padding: 10px; background: #224422;
+    border: 1px solid #fff; cursor: pointer; font-size: 10px;
+}
+.settings-row { display: flex; gap: 15px; justify-content: center; width: 100%; margin: 15px 0; }
+.limit-input { width: 60px; text-align: center; }
+.menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 600px; margin-top: 20px; }
+
+/* 10. QUIZ GAMEPLAY */
+#questionArea { width: 100%; margin-bottom: 15px; }
+#imageContainer { 
+    display: none; justify-content: center; margin-bottom: 15px; 
+    background: #000; border: 2px solid #555; padding: 5px; 
+}
+#questionImg { max-width: 100%; max-height: 250px; object-fit: contain; }
+
+.question-text {
+    border: 2px solid #2E572E; padding: 20px; background: #1a331a;
+    min-height: 80px; display: flex; align-items: center; justify-content: center;
+    text-align: center; font-size: 14px; line-height: 1.5; margin-bottom: 20px;
+    color: #fff;
+}
+
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+.choice {
+    background: #2E572E; color: #ddd; border: 2px solid var(--accent-green);
+    padding: 15px; text-align: left; display: flex; align-items: center; gap: 10px;
+    font-size: 10px; transition: top 0.1s; top: 0;
+}
+.choice:hover:not(.disabled) { background: #3a6b3a; border-color: #fff; top: -2px; }
+.choice.selected { background: var(--accent-gold); color: #000; border-color: #fff; }
+.choice.correct-highlight { background: #006400; border-color: #00FF00; color: #fff; }
+.choice.wrong-highlight { background: #8B0000; border-color: red; color: #fff; }
+.choice.missed-highlight { border: 2px dashed #00FF00; opacity: 0.7; }
+.choice.disabled { pointer-events: none; }
+
+.key-hint { 
+    font-weight: bold; background: rgba(0,0,0,0.3); color: var(--accent-gold);
+    padding: 4px 8px; border-radius: 4px; min-width: 20px; text-align: center;
+}
+.answer-img { max-height: 80px; max-width: 100%; border: 1px solid #fff; display: block; }
+
+#feedbackContainer { min-height: 50px; margin: 10px 0; text-align: center; }
+#feedback { font-size: 18px; font-weight: bold; margin-bottom: 5px; }
+#explanation { font-size: 12px; color: #ddd; background: rgba(0,0,0,0.5); padding: 5px; display: inline-block; }
+
+/* 11. EDITOR, TEACHER & PROFILE */
+.import-box { border: 1px dashed #ADFF2F; padding: 10px; margin-bottom: 15px; background: rgba(0,50,0,0.3); }
+.editor-box { border: 2px solid #555; background: rgba(0,0,0,0.3); padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+.editor-row { display: flex; gap: 10px; }
+.intro-edit-area { border-bottom: 1px dashed #555; padding-bottom: 10px; }
+.dark-textarea { background: #111; color: #ddd; border-color: #555; }
+.answer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.answer-input-group { display: flex; align-items: center; gap: 5px; }
+.creator-list { max-height: 200px; overflow-y: auto; border: 1px solid #333; padding: 5px; margin: 10px 0; }
+.question-list-item { display: flex; justify-content: space-between; border-bottom: 1px solid #222; padding: 5px; font-size: 10px; }
+
+/* Teacher & Profile Tables */
+.profile-card, .teacher-controls { background: rgba(0,0,0,0.2); padding: 15px; border: 1px solid #333; width: 100%; }
+.profile-stats-row { display: flex; justify-content: space-around; margin: 15px 0; }
+.stat-box { border: 1px solid var(--accent-green); padding: 5px 15px; text-align: center; background: #000; }
+.stat-val { font-size: 16px; color: var(--accent-gold); display: block; }
+.table-container, .teacher-scroll-area { max-height: 300px; overflow: auto; border: 1px solid #444; margin-top: 10px; }
+table { width: 100%; border-collapse: collapse; font-family: var(--font-ui); }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #333; font-size: 12px; }
+th { color: var(--accent-gold); position: sticky; top: 0; background: #111; }
+
+/* 12. VICTORY & MODALS */
+.victory-box { border: 4px double var(--accent-green); padding: 20px; background: rgba(0,0,0,0.5); margin: 20px 0; width: 80%; }
+#victoryGrade { font-size: 30px; color: var(--accent-gold); margin: 10px 0; }
+.player-name-input { width: 250px; text-align: center; font-size: 14px; }
+
+#certificate, #helpModal {
+    display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: var(--container-bg); border: 8px solid var(--accent-gold);
+    padding: 20px; width: 90%; max-width: 600px; z-index: 1000;
+    box-shadow: 0 0 100px #000; text-align: center; max-height: 90vh; overflow-y: auto;
+}
+.scroll-box { max-height: 200px; overflow-y: auto; border: 1px solid #555; padding: 5px; margin-bottom: 10px; text-align: left; }
+.save-game-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; padding: 5px; font-family: var(--font-ui); font-size: 12px; }
+
+/* 13. CINEMATIC INTRO (PIXEL ART) */
+#clickToStartOverlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: #000; z-index: 10000;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+}
+.overlay-title { color: #FFD700; text-shadow: 4px 4px #000; font-size: 24px; text-align: center; margin-bottom: 10px; }
+#startTriggerBtn { 
+    font-size: 16px; padding: 20px; border: 4px solid var(--accent-green); 
+    animation: blinker 1s linear infinite; margin-top: 30px; 
+}
+@keyframes blinker { 50% { opacity: 0.5; } }
+
+#cinematicIntro {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: #111; z-index: 9999; display: none; overflow: hidden; perspective: 1000px;
+}
+/* Room */
+.room-floor { position: absolute; bottom: 0; width: 100%; height: 25%; background: repeating-linear-gradient(90deg, #333 0px, #333 2px, #222 2px, #222 40px); border-top: 4px solid #555; }
+.room-wall { position: absolute; top: 0; width: 100%; height: 75%; background: radial-gradient(circle at 50% 30%, #222, #000); }
+/* Furniture */
+.pixel-desk { position: absolute; bottom: 20%; right: 25%; width: 180px; height: 100px; background: #8B4513; border: 4px solid #553311; display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+.desk-legs { position: absolute; bottom: -40px; width: 100%; display: flex; justify-content: space-between; }
+.leg { width: 15px; height: 40px; background: #553311; }
+.pixel-chair { position: absolute; bottom: 20%; right: 45%; width: 60px; height: 80px; z-index: 5; }
+.chair-back { width: 10px; height: 80px; background: #444; position: absolute; right: 0; }
+.chair-seat { width: 50px; height: 10px; background: #555; position: absolute; bottom: 30px; right: 0; }
+.chair-leg { width: 5px; height: 30px; background: #666; position: absolute; bottom: 0; right: 25px; }
+/* PC */
+.pixel-pc { width: 50px; height: 80px; background: #ccc; border: 2px solid #999; position: absolute; bottom: 100px; right: 20px; box-shadow: -2px 2px 5px #000; }
+.drive-slot { width: 40px; height: 4px; background: #333; margin: 10px auto; }
+.power-led { width: 6px; height: 6px; background: #330000; margin: 5px auto; border-radius: 50%; transition: background 0.1s; }
+.power-led.on { background: #00FF00; box-shadow: 0 0 5px #00FF00; }
+.pixel-monitor { width: 80px; height: 70px; background: #444; border: 4px solid #888; position: absolute; bottom: 100px; left: 20px; display: flex; justify-content: center; align-items: center; z-index: 11; }
+.pixel-screen { width: 90%; height: 85%; background: #050505; position: relative; overflow: hidden; }
+.pixel-screen.active { background: #002200; box-shadow: 0 0 15px #0f0; }
+.pixel-screen::after { content: "C:\\>_"; color: #0f0; font-size: 6px; font-family: monospace; position: absolute; top:5px; left:5px; display: none; }
+.pixel-screen.active::after { display: block; }
+
+/* Student Animation */
+.student-sprite { position: absolute; bottom: 20%; left: -80px; width: 50px; height: 120px; display: flex; flex-direction: column; align-items: center; transition: left 0.1s linear, transform 0.3s; z-index: 20; }
+.head { width: 30px; height: 35px; background: #FFCCAA; border: 2px solid #000; position: relative; }
+.hair { width: 34px; height: 12px; background: #3E2723; position: absolute; top: -5px; left: -2px; }
+.body { width: 40px; height: 45px; background: #1E88E5; margin-top: -2px; border: 2px solid #000; position: relative; }
+.arm { width: 10px; height: 40px; background: #1565C0; position: absolute; top: 0; left: 10px; transition: transform 0.3s; transform-origin: top center; }
+.legs { display: flex; gap: 2px; width: 40px; height: 40px; margin-top: -2px; }
+.leg-l, .leg-r { width: 16px; height: 100%; background: #333; border: 1px solid #000; }
+/* States */
+.walking .student-sprite { animation: bounce 0.4s infinite; }
+.walking .leg-l { animation: leg-move 0.4s infinite alternate; }
+.walking .leg-r { animation: leg-move 0.4s infinite alternate-reverse; }
+.student-sprite.sitting { bottom: 25%; transform: scale(0.95); }
+.student-sprite.sitting .legs { display: none; }
+.student-sprite.sitting .body { height: 40px; }
+/* Keyframes */
+@keyframes bounce { 0% { transform: translateY(0); } 50% { transform: translateY(-3px); } 100% { transform: translateY(0); } }
+@keyframes leg-move { 0% { height: 100%; transform: skewX(0deg); } 100% { height: 90%; transform: skewX(10deg); } }
+@keyframes cameraZoom { 0% { transform: scale(1) translate(0,0); } 100% { transform: scale(18) translate(12%, -15%); } }
+.zooming { animation: cameraZoom 2s forwards ease-in-out; }
+.skip-btn { position: absolute; bottom: 20px; right: 20px; z-index: 100; font-family: monospace; background: #000; color: #fff; border: 1px solid #fff; }
+
+/* 14. THEMES & SCANLINES */
+/* Scanline Overlay */
+body.scanlines .game-container::after {
+    content: " "; display: block; position: absolute; top: 0; left: 0; bottom: 0; right: 0;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+    z-index: 999; background-size: 100% 2px, 3px 100%; pointer-events: none; opacity: 0.5;
+}
+
+/* Fallout Theme */
+body.fallout-theme {
+    --main-bg: #0a0a00; --container-bg: #141400;
+    --text-color: #00FF00; --accent-gold: #00FF00; --accent-green: #008800; --accent-red: #004400;
+    --border-style: 4px solid #00FF00;
+}
+body.fallout-theme .game-container { box-shadow: 0 0 20px #00FF00; border-radius: 20px; }
+body.fallout-theme button { border-radius: 0; }
+
+/* Late Night (FSK18) Theme */
+body.fsk18-theme {
+    --main-bg: #120008; --container-bg: #2b0016;
+    --text-color: #ffccff; --accent-gold: #ff00cc; --accent-green: #9900ff;
+    background: radial-gradient(circle, #2b0016 0%, #000 100%);
+}
+body.fsk18-theme h1, body.fsk18-theme h2 { font-family: 'Monoton', cursive; letter-spacing: 2px; text-shadow: 0 0 10px var(--accent-gold); }
+
+/* Clean Theme */
+body.clean-mode {
+    --main-bg: #f0f0f0; --container-bg: #fff;
+    --text-color: #333; --accent-gold: #000; --accent-green: #2E8B57;
+    background: #e0e0e0; font-family: var(--font-ui);
+}
+body.clean-mode .game-container { box-shadow: 0 5px 15px rgba(0,0,0,0.1); border: 1px solid #ccc; }
+body.clean-mode button { box-shadow: none; border: 1px solid #ccc; border-radius: 4px; }
+body.clean-mode .choice { background: #f9f9f9; color: #333; border: 1px solid #ddd; }
+
+/* 15. MOBILE RESPONSIVE */
+@media (max-width: 768px) {
+    .menu-grid { grid-template-columns: 1fr; }
+    .choices { grid-template-columns: 1fr; }
+    .editor-row { flex-direction: column; }
+    .header h1 { font-size: 14px; }
+    
+    .top-controls { 
+        position: relative; justify-content: center; 
+        margin-bottom: 10px; top: auto; right: auto; 
+    }
+    
+    .game-container { 
+        padding: 10px; 
+        min-height: calc(100vh - 20px); 
+        margin-bottom: 0;
+    }
+    
+    #certificate, #helpModal { width: 95%; max-height: 85vh; }
+    .intro-box { width: 100%; padding: 15px; }
+    
+    /* Pixel Intro Mobile Fix */
+    #cinematicIntro { position: fixed; height: 100vh; width: 100vw; }
+    .pixel-desk { right: 10%; transform: scale(0.8); }
+    .pixel-chair { right: 30%; transform: scale(0.8); }
+}
+
+/* --- PEUGEOT 80s RALLY THEME --- */
+body.peugeot-theme {
+    /* Farben inspiriert vom 205 GTI Dashboard & Peugeot Sport */
+    --main-bg: #2a2a2a; /* Dunkler Asphalt/Karosserie */
+    --container-bg: #383838; /* Dunkelgraues Hartplastik-Armaturenbrett */
+    --text-color: #e0e0e0; /* Helles Silber für Lesbarkeit */
+    --accent-gold: #ff8c00; /* Bernstein/Orange (typische 80er Digitalanzeige) statt Gold */
+    --accent-green: #32cd32; /* Sattes Dashboard-Grün */
+    --accent-red: #d70000; /* "Rouge Vallelunga" (GTI Rot) */
+    --border-style: 4px solid #111; /* Standard-Rahmen, wird unten überschrieben */
+    
+    /* Subtiles Plastik-Muster für den Hintergrund */
+    background-image: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4'%3E%3Cpath fill='%23000000' fill-opacity='0.4' d='M1 3h1v1H1V3zm2-2h1v1H3V1z'%3E%3C/path%3E%3C/svg%3E");
+}
+
+/* Der Hauptcontainer bekommt den ikonischen Peugeot-Sport-Streifen als oberen Rand */
+body.peugeot-theme .game-container {
+    border: none; /* Standard-Doppelrahmen entfernen */
+    /* Der "Peugeot Talbot Sport" Farbstreifen (Rot, D-Blau, H-Blau, Gelb) */
+    border-top: 8px solid;
+    border-image: linear-gradient(to right, #d70000 25%, #000080 25%, #000080 50%, #4169e1 50%, #4169e1 75%, #ffd700 75%) 1;
+    
+    /* Plastik-Textur und "Chrom"-Innenkante */
+    background-color: var(--container-bg);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2' viewBox='0 0 2 2'%3E%3Crect width='1' height='1' fill='%23444'/%3E%3C/svg%3E");
+    box-shadow: 0 15px 30px rgba(0,0,0,0.7), inset 0 2px 3px rgba(255,255,255,0.2);
+    border-radius: 4px;
+}
+
+/* Typografie anpassen für "Speed"-Look */
+body.peugeot-theme h1, 
+body.peugeot-theme h2,
+body.peugeot-theme .header h1 {
+    font-style: italic; /* Kursiv für Geschwindigkeit */
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 0 #000;
+    color: var(--text-color); /* Silber statt Gold */
+}
+body.peugeot-theme .header {
+    border-bottom: 3px solid var(--accent-red); /* Roter GTI-Zierstreifen unten */
+}
+
+/* Buttons wie klobige Armaturenbrett-Schalter */
+body.peugeot-theme button {
+    border-radius: 2px;
+    box-shadow: 3px 3px 0px #111, inset 1px 1px 2px rgba(255,255,255,0.2);
+    border: 2px solid #555;
+    text-shadow: 1px 1px #000;
+    font-style: italic;
+    background: #444; /* Standard Grau */
+    color: var(--text-color);
+}
+/* Hover-Effekt wie beleuchtete Schalter */
+body.peugeot-theme button:hover:not(:disabled) {
+     box-shadow: 0 0 15px var(--accent-gold), inset 0 0 5px var(--accent-gold);
+     border-color: var(--accent-gold);
+     color: var(--accent-gold);
+     transform: none; /* Kein Verschieben beim Klicken im 80s Modus */
+}
+body.peugeot-theme button:active:not(:disabled) {
+    box-shadow: 1px 1px 0px #111, inset 2px 2px 5px rgba(0,0,0,0.5);
+    background: #333;
+}
+
+/* Farbanpassungen für spezifische Buttons im Peugeot-Schema */
+body.peugeot-theme .green-btn { background: #225522; color: var(--accent-green); border-color: var(--accent-green); }
+body.peugeot-theme .red-btn { background: #552222; color: var(--accent-red); border-color: var(--accent-red); }
+body.peugeot-theme .blue-btn { background: #222255; color: #4169e1; border-color: #4169e1; }
+body.peugeot-theme .gold-btn, body.peugeot-theme .orange-btn { background: #553300; color: var(--accent-gold); border-color: var(--accent-gold); }
+
+/* Inputs wie digitale Anzeigen */
+body.peugeot-theme input, 
+body.peugeot-theme select, 
+body.peugeot-theme textarea {
+    background: #222;
+    border: 2px solid #444;
+    color: var(--accent-gold); /* Bernstein-Text */
+    box-shadow: inset 3px 3px 10px #000;
+    font-family: monospace; /* Digitaler Look */
+}
+body.peugeot-theme input:focus {
+    border-color: var(--accent-gold);
+    box-shadow: 0 0 10px var(--accent-gold);
+}
+
+/* Fortschrittsbalken als Drehzahlmesser-Look */
+body.peugeot-theme #progressBarContainer {
+    background: #222;
+    border: 3px solid #555;
+    height: 18px;
+    transform: skewX(-20deg); /* Schräggestellt wie ein Tacho */
+    padding: 2px;
+}
+body.peugeot-theme #progressBarFill {
+    /* Farbverlauf von Grün über Gelb zu Rot (Redline) */
+    background: linear-gradient(to right, var(--accent-green) 50%, #ffd700 75%, var(--accent-red) 95%);
+    box-shadow: 0 0 10px var(--accent-green);
+}
+
+/* Auswahl-Boxen */
+body.peugeot-theme .choice {
+    background: #333;
+    border: 2px solid #555;
+    box-shadow: inset 0 0 10px #000;
+    font-style: italic;
+}
+body.peugeot-theme .choice:hover:not(.disabled) {
+    border-color: var(--accent-gold);
+    box-shadow: 0 0 15px var(--accent-gold);
+}
+body.peugeot-theme .choice.selected {
+    background: var(--accent-gold);
+    color: #000;
+    box-shadow: 0 0 20px var(--accent-gold);
+}
+body.peugeot-theme .key-hint {
+    background: #222;
+    border: 1px solid #555;
+    color: var(--accent-gold);
+}
+
+/* --- ADMIN / TEACHER SECURITY --- */
+/* WICHTIG: KEIN !important, damit JS es umschalten kann */
+.admin-only {
+    display: none;
+}

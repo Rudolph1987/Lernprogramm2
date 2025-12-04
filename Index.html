@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="description" content="Universal Quiz Pro - Interaktives Lerntool">
+    <meta name="theme-color" content="#051105">
+
+    <title>Universal-Quiz PRO v2.0</title>
+
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==">
+    
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+    
+    <script src="script.js" defer></script>
+</head>
+<body class="scanlines">
+
+    <div id="toastContainer"></div>
+
+    <div id="clickToStartOverlay">
+        <h1 class="overlay-title">UNIVERSAL QUIZ PRO</h1>
+        <div class="overlay-subtitle">REMASTERED EDITION</div>
+        <button id="startTriggerBtn">▶ SYSTEM STARTEN ◀</button>
+    </div>
+
+    <div id="cinematicIntro">
+        <div class="room-wall"></div><div class="room-floor"></div>
+        <div class="pixel-desk">
+            <div class="desk-legs"><div class="leg"></div><div class="leg"></div></div>
+            <div class="pixel-pc"><div class="drive-slot"></div><div class="power-led" id="pcLed"></div></div>
+            <div class="pixel-monitor"><div class="pixel-screen" id="pcScreen"></div></div>
+        </div>
+        <div class="pixel-chair"><div class="chair-back"></div><div class="chair-seat"></div><div class="chair-leg"></div></div>
+        <div id="student" class="student-sprite">
+            <div class="hair"></div><div class="head"></div>
+            <div class="body"><div class="arm" id="arm"></div></div>
+            <div class="legs"><div class="leg-l"></div><div class="leg-r"></div></div>
+        </div>
+        <button class="skip-btn" id="skipIntro" aria-label="Intro überspringen">[ESC] SKIP</button>
+    </div>
+
+    <div class="game-container">
+        <div class="top-controls">
+            <select id="themeSelect" class="theme-selector" aria-label="Design wählen">
+                <option value="retro">👾 Retro</option>
+                <option value="fallout">☢️ Fallout</option>
+                <option value="fsk18">🔞 Late Night</option>
+                <option value="peugeot">🦁 Peugeot 80s</option>
+                <option value="clean">👁️ Klar</option>
+                <option value="modern">🌑 Modern</option>
+            </select>
+            <button id="ttsBtn" class="icon-btn" aria-label="Vorlesen umschalten">🗣️</button>
+            <button id="fullscreenBtn" class="icon-btn" aria-label="Vollbild">📺</button>
+            <button id="muteBtn" class="icon-btn" aria-label="Ton umschalten">🔊</button>
+        </div>
+        
+        <div class="header">
+            <h1>⚙️ UNIVERSAL-QUIZ PRO</h1>
+            <div class="topic">Thema: <span id="currentTopic">---</span></div>
+        </div>
+        
+        <div class="stats">
+            <span id="score">Punkte: 0</span> 
+            <span id="timer">Zeit: 00:00</span> 
+            <span id="totalErrorsDisplay">Fehler: 0</span> 
+            <span id="progress">Frage: 0/0</span>
+        </div>
+        
+        <div id="progressBarContainer"><div id="progressBarFill"></div></div>
+        
+        <div id="gameScreen">
+            
+            <div id="authScreen" class="screen hidden">
+                <div class="intro-box center-text">
+                    <h2 class="gold-text mb-20">🔐 ANMELDUNG</h2>
+                    <div class="mb-15">
+                        <input type="text" id="loginUser" placeholder="Benutzername" class="auth-input" autocomplete="username">
+                        <input type="password" id="loginPass" placeholder="Passwort" class="auth-input" autocomplete="current-password">
+                    </div>
+                    <div id="loginMsg" class="error-msg"></div>
+                    <div class="flex-center gap-10">
+                        <button id="btnLogin" class="green-btn">Anmelden</button>
+                        <button id="btnRegister" class="blue-btn">Registrieren</button>
+                    </div>
+                    
+                    <div class="mt-20 flex-center gap-10">
+                        <button id="adminLoginBtn" class="mini-btn gray-btn" style="border:1px dashed #666; opacity:0.7;">🔑 Lehrer</button>
+                        <button class="mini-btn gray-btn" onclick="document.getElementById('helpModal').style.display='block'" style="border:1px dashed #666; opacity:0.7;">❓ Anleitung</button>
+                    </div>
+
+                    <div class="hint-text">Daten werden sicher lokal gespeichert (SHA-256).</div>
+                </div>
+            </div>
+
+            <div id="startScreen" class="screen hidden">
+                <h1 class="mb-10">CLASSROOM READY</h1>
+                <div class="credits"><span>💡 Idee: M. Lippmann</span> <span>🛠️ Dev: M. Rudolph</span></div>
+                <div id="poolDisplay" class="mb-10 small-text"></div>
+                
+                <div class="file-upload-wrapper">
+                    <p>QUIZ SPIELEN</p>
+                    <div class="flex-center gap-10 wrap">
+                        <label for="gameFile" class="custom-file-upload" tabindex="0">📂 Datei laden (Excel / .UQZ)</label>
+                        <input type="file" id="gameFile" accept=".xlsx, .xls, .uqz" />
+                    </div>
+                    <div class="flex-center gap-5 wrap mt-5">
+                        <button id="templateBtn" class="mini-btn">📝 Vorlage</button>
+                        <button id="helpBtn" class="mini-btn">❓ Hilfe / Anleitung</button>
+                    </div>
+                    <div id="fileNameDisplay" class="mt-5 small-text">Keine Datei gewählt</div>
+                </div>
+                
+                <div class="settings-row">
+                    <div class="flex-col">
+                        <label class="small-lbl" for="topicSelect">Thema:</label>
+                        <select id="topicSelect" disabled><option value="ALL">...</option></select>
+                    </div>
+                    <div class="flex-col">
+                        <label class="small-lbl" for="questionLimit">Limit:</label>
+                        <input type="number" id="questionLimit" placeholder="Alle" class="limit-input">
+                    </div>
+                    <div class="flex-col flex-center">
+                        <label class="small-lbl">Zeit:</label>
+                        <span id="timeLimitDisplay" class="gold-text small-text" style="padding-top:5px;">∞</span>
+                    </div>
+                </div>
+                
+                <button id="startButton" disabled>SPIEL STARTEN</button>
+                
+                <div class="menu-grid">
+                    <button id="profileBtn" class="menu-btn teal">👤 Profil</button>
+                    
+                    <button id="createModeBtn" class="menu-btn green admin-only">✍️ Quiz-Editor</button>
+                    <button id="teacherModeBtn" class="menu-btn purple admin-only">👨‍🏫 Auswertung</button>
+                    
+                    <button id="loadGameMenuBtn" class="menu-btn blue">📂 Spielstand</button>
+                    <button id="logoutBtn" class="menu-btn red">🚪 Logout</button>
+                </div>
+            </div>
+
+            <div id="introScreen" class="screen hidden">
+                <div class="intro-box">
+                    <h2 class="gold-text center-text">ℹ️ THEMA INFO</h2>
+                    <div id="introText" class="pre-wrap my-20"></div>
+                    <div class="center-text"><button id="startAfterIntroBtn" class="green-btn">Los geht's!</button></div>
+                </div>
+            </div>
+            
+            <div id="loadGameScreen" class="screen hidden" style="max-width:600px;">
+                <h2>GESPEICHERTE SPIELE</h2>
+                <div id="saveListContainer" class="scroll-box"></div>
+                <button id="backFromLoadBtn">Zurück</button>
+            </div>
+            
+            <div id="profileScreen" class="screen hidden">
+                <h2>SCHÜLER PROFIL</h2>
+                <div class="profile-card">
+                    <div class="flex-center gap-10 wrap">
+                        <span style="font-size:30px;">🎓</span>
+                        <div>
+                            <input type="text" id="profNameInput" placeholder="Dein Name" style="width:200px;">
+                            <div id="profRank" class="small-text gray">Rang: Neuling</div>
+                        </div>
+                    </div>
+                    <div class="profile-stats-row">
+                        <div class="stat-box"><span id="profTotalGames" class="stat-val">0</span><br><span class="stat-lbl">Spiele</span></div>
+                        <div class="stat-box"><span id="profTotalScore" class="stat-val">0</span><br><span class="stat-lbl">Punkte</span></div>
+                    </div>
+                    <div class="table-container">
+                        <table id="profileHistoryTable" class="full-width small-text">
+                            <thead><tr><th>Datum</th><th>Thema</th><th>Pkt</th><th>Note</th></tr></thead>
+                            <tbody id="profHistoryBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="flex gap-10 mt-10"><button id="closeProfileBtn">Zurück</button></div>
+            </div>
+            
+            <div id="teacherScreen" class="screen hidden">
+                <h2>LEHRER DASHBOARD</h2>
+                <div class="chart-container"><canvas id="gradeChart" width="600" height="200"></canvas></div>
+                <div class="teacher-controls">
+                    <p class="gold-text small-text mb-10">ERGEBNIS-DATEIEN PRÜFEN</p>
+                    <div class="flex-center gap-20 wrap">
+                        <input type="file" id="studentFiles" multiple accept=".txt, .json" />
+                        <button id="loadTeacherDataBtn" class="mini-btn green">📂 Daten auswerten</button>
+                        <div><label class="small-lbl">Max. Pkt:</label><input type="number" id="maxScoreInput" placeholder="Auto" style="width:80px;"></div>
+                    </div>
+                    <button id="clearTeacherDataBtn" class="mini-btn red mt-10">🗑️ Liste leeren</button>
+                </div>
+                <div class="teacher-scroll-area">
+                    <table id="teacherTable" class="full-width small-text">
+                        <thead><tr><th>Rang</th><th>Name</th><th>Punkte</th><th>Note</th><th>Fehler</th><th>Status</th></tr></thead>
+                        <tbody id="teacherTableBody"></tbody>
+                    </table>
+                </div>
+                <div class="mt-20"><button id="closeTeacherBtn">Zurück</button></div>
+            </div>
+            
+            <div id="quizArea" class="screen hidden" style="width:100%;">
+                <div id="questionArea">
+                    <div id="imageContainer"><img id="questionImg" src="" alt="Question"></div>
+                    <div class="question-text">
+                        <div class="flex-col">
+                            <span id="question">Lade...</span>
+                            <span id="multiHint" style="display:none; margin-top:10px; font-size:10px;">(Mehrfachwahl)</span>
+                        </div>
+                    </div>
+                    <div class="choices" id="choices"></div>
+                </div>
+                <div id="feedbackContainer">
+                    <div id="feedback"></div>
+                    <div id="explanation" style="display:none;"></div>
+                </div>
+                <div id="controls">
+                    <button id="confirmButton">Prüfen [ENTER]</button>
+                    <button id="nextButton" style="display:none;">Weiter [ENTER]</button>
+                </div>
+                <button id="saveAndQuitBtn" class="pause-btn">💾 Pause</button>
+            </div>
+            
+            <div id="victoryScreen" class="screen hidden">
+                <h1>RUNDE BEENDET</h1>
+                <div class="victory-box">
+                    <p id="victoryScore">Punkte: 0</p>
+                    <p id="victoryGrade">Note: -</p>
+                    <p id="victoryTotalErrors">Fehler: 0</p>
+                </div>
+                <input type="text" id="playerName" placeholder="Name für Lehrer" maxlength="20" class="player-name-input">
+                <div class="mb-10"><button id="exportStudentBtn" class="orange-btn black-text">📄 Datei für Lehrer</button></div>
+                <div>
+                    <button id="certBtn" class="blue-btn">🏆 Urkunde</button>
+                    <button id="restartButton" class="red-btn">Neustart</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="adminModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:20000; padding:20px; overflow-y:auto;">
+        <div class="intro-box" style="margin: 50px auto; max-width:600px;">
+            <h2 class="gold-text">👨‍🏫 BENUTZER VERWALTUNG</h2>
+            <div id="adminLoginArea">
+                <p>Bitte Lehrer-Passwort eingeben:</p>
+                <input type="password" id="adminPassInput" placeholder="Admin-Code">
+                <button id="adminAuthBtn" class="green-btn mt-10">Zugriff</button>
+                <button id="closeAdminBtn" class="red-btn mt-10">Abbrechen</button>
+            </div>
+            
+            <div id="adminDashboard" class="hidden">
+                <p class="small-text mb-10">LOKALE BENUTZER AUF DIESEM GERÄT:</p>
+                <div id="userListContainer" class="scroll-box" style="max-height:300px; text-align:left;"></div>
+                <button id="closeAdminDashboardBtn" class="gray-btn mt-20">Schließen</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="certificate">
+        <h1 class="mb-20">URKUNDE</h1>
+        <p id="certName">Spieler: ---</p>
+        <div id="certScore">0</div>
+        <div class="mt-30">
+            <button id="downloadCertBtn">PDF</button>
+            <button id="closeCertBtn">Zu</button>
+        </div>
+    </div>
+    
+    <div id="helpModal">
+        <h2 class="gold-text mb-20" style="border-bottom: 2px dashed var(--accent-gold); padding-bottom:10px;">📘 HANDBUCH</h2>
+        
+        <div class="scroll-box" style="text-align: left; max-height: 60vh; border:none; padding: 5px;">
+            
+            <h3 class="topic" style="font-size:14px; margin-top:0;">🎓 FÜR SCHÜLER</h3>
+            <p class="small-text">
+                <b>1. Start & Login:</b> Registriere dich mit einem Namen und Passwort. Deine Daten bleiben sicher auf diesem Gerät.<br>
+                <b>2. Quiz laden:</b> Klicke auf "Datei laden", wähle die Datei vom Lehrer (.uqz/.xlsx) und drücke auf "Spiel starten".<br>
+                <b>3. Spielen:</b> Wähle Antworten aus und bestätige mit ENTER. Bei Zeitablauf endet das Spiel sofort.<br>
+                <b>4. Abgabe:</b> Am Ende (Victory Screen) Namen eingeben und auf <b style="color:#fff">"📄 Datei für Lehrer"</b> klicken. Schicke die heruntergeladene Datei an deinen Lehrer.
+            </p>
+
+            <hr style="border-color:#333; margin: 15px 0;">
+
+            <h3 class="topic" style="font-size:14px;">👨‍🏫 FÜR LEHRER</h3>
+            <p class="small-text">
+                <b>1. Admin-Zugang:</b> Klicke im Login-Screen unten auf "Lehrer / Admin".<br>
+                Passwort: <span class="gold-text">Lehrer2024</span><br>
+                <b>2. Quiz erstellen:</b> Nutze den "Quiz-Editor" im Menü oder Excel. Speichere als <b>.UQZ</b> für Verschlüsselung.<br>
+                <b>3. Passwörter resetten:</b> Im Admin-Modus kannst du Schüler-Passwörter auf "1234" zurücksetzen.<br>
+                <b>4. Auswertung:</b> Gehe auf "Auswertung", lade alle Schüler-Dateien (.txt) gleichzeitig hoch. Das System prüft automatisch auf Manipulation (Hash-Check).
+            </p>
+        </div>
+
+        <div class="mt-20">
+            <button id="closeHelpBtn" class="red-btn">Schließen</button>
+        </div>
+    </div>
+
+</body>
+</html>

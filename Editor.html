@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Quiz - Creator Studio (Web)</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-dark: #1e1e1e;
+            --bg-panel: #252526;
+            --input-bg: #3c3c3c;
+            --text-main: #d4d4d4;
+            --accent: #007acc;
+            --accent-hover: #005f9e;
+            --success: #4caf50;
+            --danger: #d32f2f;
+            --gold: #FFD700;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        /* LAYOUT */
+        .sidebar {
+            width: 300px;
+            background: var(--bg-panel);
+            border-right: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+        }
+        .main-editor {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: var(--bg-dark);
+        }
+
+        /* LISTEN & BUTTONS */
+        h2, h3 { margin-top: 0; color: var(--gold); }
+        
+        #questionList {
+            flex-grow: 1;
+            overflow-y: auto;
+            border: 1px solid #333;
+            background: var(--input-bg);
+            margin-bottom: 10px;
+            list-style: none;
+            padding: 0;
+        }
+        #questionList li {
+            padding: 8px;
+            border-bottom: 1px solid #444;
+            cursor: pointer;
+            font-size: 13px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        #questionList li:hover { background: #444; }
+        #questionList li.active { background: var(--accent); color: white; }
+
+        button {
+            background: var(--accent); color: white;
+            border: none; padding: 8px 12px;
+            cursor: pointer; margin-right: 5px; margin-bottom: 5px;
+            border-radius: 2px; font-size: 13px;
+            transition: background 0.2s;
+        }
+        button:hover { background: var(--accent-hover); }
+        button.red { background: var(--danger); }
+        button.green { background: var(--success); }
+        button.full { width: 100%; margin-right: 0; }
+        button.gray { background: #555; } button.gray:hover { background: #666; }
+
+        /* EDITOR FELDER */
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-size: 12px; color: #aaa; }
+        input[type="text"], input[type="number"], textarea {
+            width: 100%; padding: 8px;
+            background: var(--input-bg);
+            border: 1px solid #555;
+            color: white; box-sizing: border-box;
+        }
+        input:focus, textarea:focus { border-color: var(--accent); outline: none; }
+
+        .row { display: flex; gap: 10px; }
+        .col { flex: 1; }
+
+        /* ANTWORT GRID */
+        .answer-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+            background: rgba(0,0,0,0.2); padding: 10px; border: 1px solid #333;
+        }
+        .ans-row { display: flex; align-items: center; gap: 5px; }
+        .ans-letter { width: 20px; font-weight: bold; color: var(--gold); text-align: center; }
+        input[type="checkbox"] { transform: scale(1.2); cursor: pointer; }
+
+        .file-io-box {
+            border: 1px dashed #555; padding: 10px; margin-top: auto;
+        }
+
+        /* --- NEU: MODAL STYLES FÜR HILFE --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 9999;
+            display: none; justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background: var(--bg-panel); padding: 30px; border: 2px solid var(--accent);
+            width: 90%; max-width: 900px; max-height: 85vh; overflow-y: auto;
+            position: relative; color: var(--text-main); box-shadow: 0 0 30px rgba(0,0,0,0.5);
+        }
+        .close-modal-btn {
+            position: absolute; top: 15px; right: 20px; font-size: 24px; 
+            cursor: pointer; color: var(--danger); font-weight: bold;
+        }
+        /* Styles für den Handbuch-Text */
+        .manual-text h2 { color: var(--gold); border-bottom: 2px solid #444; padding-bottom: 10px; margin-top: 30px; }
+        .manual-text h3 { color: var(--accent); margin-top: 20px; margin-bottom: 10px; font-size: 1.1em; }
+        .manual-text ul, .manual-text ol { padding-left: 25px; }
+        .manual-text li { margin-bottom: 8px; line-height: 1.5; }
+        .manual-text b { color: #fff; }
+        .manual-text code { background: #444; padding: 2px 6px; border-radius: 4px; font-family: monospace; color: var(--gold); }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h3>📂 Fragen-Pool</h3>
+        <ul id="questionList">
+            <li style="text-align:center; color:#777; padding:20px;">Liste leer</li>
+        </ul>
+        
+        <div class="row">
+            <button onclick="createNew()" class="green col">➕ Neu</button>
+            <button onclick="deleteCurrent()" class="red col">❌ Löschen</button>
+        </div>
+
+        <div class="file-io-box">
+            <label>DATEI OPERATIONEN</label>
+            <button onclick="openHelpModal()" class="full gray" style="margin-bottom:10px;">❓ Hilfe / Handbuch</button>
+            
+            <div style="display:flex; gap:5px; margin-bottom:5px;">
+                <input type="file" id="fileInput" accept=".uqz, .xlsx" style="display:none" onchange="loadFile(this)">
+                <button onclick="document.getElementById('fileInput').click()" class="full">📂 Öffnen (.uqz/.xlsx)</button>
+            </div>
+            <div style="display:flex; gap:5px;">
+                <button onclick="saveFile('uqz')" class="col" style="background:#800080">🔒 .UQZ</button>
+                <button onclick="saveFile('xlsx')" class="col" style="background:#207245">📊 Excel</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-editor">
+        <div class="row" style="margin-bottom:20px; border-bottom:1px solid #444; padding-bottom:10px;">
+            <div class="col">
+                <label>Zeitlimit (Minuten) [0 = Unbegrenzt]</label>
+                <input type="number" id="globalTime" placeholder="0">
+            </div>
+            <div class="col">
+                <label>Fragen Limit (Anzahl) [0 = Alle]</label>
+                <input type="number" id="globalLimit" placeholder="0">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>FRAGE</label>
+            <textarea id="inpQuestion" rows="3" placeholder="Hier die Frage eingeben..."></textarea>
+        </div>
+
+        <div class="row form-group">
+            <div class="col">
+                <label>THEMA</label>
+                <input type="text" id="inpTopic" placeholder="z.B. Erdkunde">
+            </div>
+            <div class="col" style="flex:2">
+                <label>BILD URL (Optional)</label>
+                <input type="text" id="inpImg" placeholder="https://... oder data:image...">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>ANTWORTEN (Häkchen setzen = Richtige Antwort)</label>
+            <div class="answer-grid" id="answerContainer">
+                </div>
+        </div>
+
+        <div class="form-group">
+            <label>ERKLÄRUNG (Optional, erscheint nach Antwort im Spiel)</label>
+            <input type="text" id="inpExplain" placeholder="Erklärungstext...">
+        </div>
+
+        <div style="text-align:right;">
+            <button onclick="saveToPool()" class="green" style="padding:10px 30px; font-size:14px;">💾 Übernehmen / Update</button>
+            <button onclick="clearForm()" class="red">Felder leeren</button>
+        </div>
+    </div>
+
+    <div id="helpModalOverlay" class="modal-overlay">
+        <div class="modal-content">
+            <span class="close-modal-btn" onclick="closeHelpModal()">&times;</span>
+            
+            <h1 style="color:var(--gold); border-bottom:3px solid var(--accent); padding-bottom:15px; margin-top:0;">✍️ Handbuch: Creator Studio</h1>
+            
+            <div class="manual-text">
+                <p>Das <b>Creator Studio</b> ist das Werkzeug, um eigene Quiz-Dateien für den Player zu erstellen. Es läuft direkt im Browser.</p>
+
+                <h2>1. Übersicht der Oberfläche</h2>
+                <ul>
+                    <li><b>Linke Seitenleiste:</b> Hier sehen Sie Ihre Fragenliste („Fragen-Pool“) und die Buttons zum Speichern/Laden von Dateien.</li>
+                    <li><b>Hauptbereich (Rechts):</b> Hier geben Sie die Details für die aktuell ausgewählte oder neue Frage ein.</li>
+                </ul>
+
+                <h2>2. Eine neue Frage erstellen</h2>
+                <p>Gehen Sie Schritt für Schritt vor, um eine Frage zum Pool hinzuzufügen:</p>
+                <ol>
+                    <li><b>Neu anlegen:</b> Klicken Sie links in der Leiste auf den grünen Button <code>➕ Neu</code>. Das Formular rechts leert sich.</li>
+                    <li><b>Frage & Thema eingeben:</b> Tragen Sie den Fragetext und eine Kategorie (z.B. "Geografie") ein.</li>
+                    <li><b>Antworten eingeben:</b> Füllen Sie mindestens <b>zwei</b> der 8 Felder (A bis H) aus. Lassen Sie nicht benötigte Felder leer.</li>
+                    <li><b>Richtige Lösung markieren:</b> WICHTIG: Klicken Sie die <b>Checkbox (Häkchen)</b> neben der/den richtigen Antwort(en) an. Es sind auch Mehrfachnennungen möglich.</li>
+                    <li><b>Optionales:</b> Fügen Sie bei Bedarf eine Bild-URL oder eine Erklärung hinzu, die nach der Beantwortung erscheint.</li>
+                    <li><b>In den Pool übernehmen:</b> Klicken Sie unten rechts auf den großen grünen Button <code>💾 Übernehmen / Update</code>. Erst jetzt ist die Frage in der Liste links gespeichert!</li>
+                </ol>
+
+                <h2>3. Globale Einstellungen (Für das ganze Quiz)</h2>
+                <p>Im oberen Bereich finden Sie Einstellungen, die für das gesamte Spiel gelten:</p>
+                <ul>
+                    <li><b>Zeitlimit (Minuten):</b> Geben Sie eine Zahl ein (z.B. 20). <code>0</code> bedeutet unbegrenzte Zeit.</li>
+                    <li><b>Fragen Limit (Anzahl):</b> Legt fest, wie viele Fragen pro Runde zufällig aus dem Pool ausgewählt werden. <code>0</code> bedeutet, dass alle Fragen gestellt werden.</li>
+                </ul>
+
+                <h2>4. Speichern & Dateiformate</h2>
+                <p>Zum Abschluss müssen Sie das Quiz als Datei herunterladen. Nutzen Sie die Buttons unten links:</p>
+
+                <h3>A. Das sichere Format (<code>🔒 .UQZ</code>) – Empfohlen für Lehrer</h3>
+                <ul>
+                    <li>Speichert das Quiz <b>verschlüsselt</b>.</li>
+                    <li>Schüler können die Lösungen nicht mit einem Texteditor auslesen.</li>
+                    <li>Nutzen Sie dieses Format für Tests oder den Unterricht.</li>
+                </ul>
+
+                <h3>B. Das offene Format (<code>📊 Excel</code>)</h3>
+                <ul>
+                    <li>Speichert das Quiz als Standard-Excel-Tabelle (.xlsx).</li>
+                    <li>Gut zur Weiterbearbeitung oder Massenkorrektur.</li>
+                    <li><b>Achtung:</b> Lösungen sind für jeden sichtbar, der die Datei öffnet.</li>
+                </ul>
+
+                <h2>5. Bestehende Quizze bearbeiten</h2>
+                <ol>
+                    <li>Klicken Sie links unten auf <code>📂 Öffnen (.uqz/.xlsx)</code> und laden Sie Ihre Datei.</li>
+                    <li>Klicken Sie eine Frage in der Liste an, um sie rechts zu bearbeiten.</li>
+                    <li>Klicken Sie nach der Änderung wieder auf <code>💾 Übernehmen / Update</code>.</li>
+                </ol>
+            </div>
+
+            <div style="text-align: center; margin-top: 30px;">
+                <button onclick="closeHelpModal()" class="green" style="font-size: 16px; padding: 10px 30px;">Verstanden & Schließen</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- KONFIGURATION & STATE ---
+        const ENCRYPTION_KEY = "TEACHER_SECURE_XOR_KEY_99"; 
+        let questions = [];
+        let currentIdx = null;
+
+        // --- INIT ---
+        window.onload = () => {
+            renderAnswerInputs();
+        };
+
+        // --- NEU: MODAL FUNKTIONEN ---
+        function openHelpModal() {
+            document.getElementById('helpModalOverlay').style.display = 'flex';
+        }
+        function closeHelpModal() {
+            document.getElementById('helpModalOverlay').style.display = 'none';
+        }
+        // Schließen wenn man daneben klickt
+        window.onclick = function(event) {
+            const modal = document.getElementById('helpModalOverlay');
+            if (event.target === modal) {
+                closeHelpModal();
+            }
+        }
+
+        // --- RENDERING HELPER ---
+        function renderAnswerInputs() {
+            const c = document.getElementById('answerContainer');
+            let html = '';
+            for(let i=0; i<8; i++) {
+                const char = String.fromCharCode(65+i);
+                html += `
+                    <div class="ans-row">
+                        <input type="checkbox" id="chk${i}">
+                        <div class="ans-letter">${char}</div>
+                        <input type="text" id="ans${i}" placeholder="Antwort ${char}">
+                    </div>
+                `;
+            }
+            c.innerHTML = html;
+        }
+
+        // --- CORE LOGIK ---
+        
+        function createNew() {
+            clearForm();
+            currentIdx = null;
+            document.getElementById('inpQuestion').focus();
+        }
+
+        function saveToPool() {
+            const qTxt = document.getElementById('inpQuestion').value.trim();
+            if(!qTxt) return alert("Bitte eine Frage eingeben!");
+
+            let choices = [];
+            let correct = [];
+            
+            // WICHTIG: Wir müssen die visuellen Indizes (0-7) auf die tatsächlichen Indizes mappen,
+            // falls Antworten leer gelassen wurden.
+            let actualChoiceIndex = 0;
+
+            for(let i=0; i<8; i++) {
+                const val = document.getElementById('ans'+i).value.trim();
+                // Nur nicht-leere Antworten aufnehmen
+                if(val) {
+                    choices.push(val);
+                    // Wenn diese Checkbox an ist, ist der aktuelle 'actualChoiceIndex' richtig
+                    if(document.getElementById('chk'+i).checked) {
+                        correct.push(actualChoiceIndex);
+                    }
+                    actualChoiceIndex++;
+                }
+            }
+
+            if(choices.length < 2) return alert("Mindestens 2 Antworten nötig!");
+            if(correct.length === 0) return alert("Mindestens 1 richtige Antwort markieren!");
+
+            const qObj = {
+                q: qTxt,
+                choices: choices,
+                correct: correct,
+                topic: document.getElementById('inpTopic').value.trim() || "Allgemein",
+                img: document.getElementById('inpImg').value.trim(),
+                explain: document.getElementById('inpExplain').value.trim()
+            };
+
+            if(currentIdx !== null) {
+                questions[currentIdx] = qObj;
+            } else {
+                questions.push(qObj);
+            }
+            
+            renderList();
+            // Nach dem Speichern Formular leeren für die nächste Frage (Optional, aber praktisch)
+            if(currentIdx === null) createNew(); 
+            else alert("Frage aktualisiert!");
+        }
+
+        function deleteCurrent() {
+            if(currentIdx === null) return;
+            if(confirm("Frage wirklich löschen?")) {
+                questions.splice(currentIdx, 1);
+                renderList();
+                createNew();
+            }
+        }
+
+        function renderList() {
+            const ul = document.getElementById('questionList');
+            ul.innerHTML = "";
+            if(questions.length === 0) {
+                ul.innerHTML = '<li style="text-align:center; color:#777; padding:20px;">Liste leer</li>';
+                return;
+            }
+
+            questions.forEach((q, i) => {
+                const li = document.createElement('li');
+                // Kürzerer Text für die Liste
+                const shortQ = q.q.length > 30 ? q.q.substring(0,30)+"..." : q.q;
+                li.textContent = `${i+1}. ${shortQ} (${q.topic})`;
+                
+                li.onclick = () => loadQuestionIntoEditor(i);
+                
+                if(i === currentIdx) li.classList.add('active');
+                ul.appendChild(li);
+            });
+        }
+
+        function loadQuestionIntoEditor(i) {
+            currentIdx = i;
+            const q = questions[i];
+            
+            document.getElementById('inpQuestion').value = q.q;
+            document.getElementById('inpTopic').value = q.topic || "";
+            document.getElementById('inpImg').value = q.img || "";
+            document.getElementById('inpExplain').value = q.explain || "";
+
+            // Reset Answers UI
+            for(let k=0; k<8; k++) {
+                document.getElementById('ans'+k).value = "";
+                document.getElementById('chk'+k).checked = false;
+            }
+
+            // Fill Answers & Checks
+            // Wir müssen die gespeicherten richtigen Indizes wieder auf die UI-Checkboxen mappen
+            q.choices.forEach((txt, choicesArrIdx) => {
+                if(choicesArrIdx < 8) {
+                    document.getElementById('ans'+choicesArrIdx).value = txt;
+                    // Ist dieser Array-Index in der Liste der richtigen?
+                    if(q.correct.includes(choicesArrIdx)) {
+                         document.getElementById('chk'+choicesArrIdx).checked = true;
+                    }
+                }
+            });
+
+            renderList(); // Update highlight
+        }
+
+        function clearForm() {
+            document.getElementById('inpQuestion').value = "";
+            document.getElementById('inpTopic').value = "";
+            document.getElementById('inpImg').value = "";
+            document.getElementById('inpExplain').value = "";
+            for(let i=0; i<8; i++) {
+                document.getElementById('ans'+i).value = "";
+                document.getElementById('chk'+i).checked = false;
+            }
+            currentIdx = null;
+            renderList();
+        }
+
+        // --- CRYPTO LOGIC (Vom Hauptspiel) ---
+        function xorCipher(text) {
+            let result = "";
+            for(let i=0; i<text.length; i++) {
+                result += String.fromCharCode(text.charCodeAt(i) ^ ENCRYPTION_KEY.charCodeAt(i % ENCRYPTION_KEY.length));
+            }
+            return result;
+        }
+
+        // --- DATEI LOGIC ---
+
+        function loadFile(input) {
+            const file = input.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+
+            if(file.name.toLowerCase().endsWith('.xlsx')) {
+                // EXCEL LADEN
+                if(typeof XLSX === 'undefined') {
+                    alert("Excel Bibliothek nicht geladen! Bitte Internet prüfen.");
+                    return;
+                }
+
+                reader.onload = (e) => {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, {type: 'array'});
+                        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const json = XLSX.utils.sheet_to_json(sheet, {header:1});
+                        parseExcelData(json);
+                    } catch(err) { console.error(err); alert("Fehler beim Lesen der Excel-Datei"); }
+                };
+                reader.readAsArrayBuffer(file);
+            } else {
+                // UQZ LADEN
+                reader.onload = (e) => {
+                    try {
+                        const b64 = e.target.result;
+                        const decrypted = decodeURIComponent(escape(xorCipher(atob(b64))));
+                        const data = JSON.parse(decrypted);
+                        
+                        questions = data.questions || [];
+                        if(data.settings) {
+                            document.getElementById('globalLimit').value = data.settings.limit || "";
+                            document.getElementById('globalTime').value = data.settings.time || "";
+                        }
+                        renderList();
+                        alert("Datei erfolgreich geladen!");
+                        createNew(); // Formular resetten
+                    } catch(err) {
+                        alert("Fehler beim Laden (Falscher Schlüssel oder Datei defekt).");
+                        console.error(err);
+                    }
+                };
+                reader.readAsText(file);
+            }
+            input.value = ""; // Reset File Input
+        }
+
+        function parseExcelData(rows) {
+            let newQs = [];
+            let settingsFound = false;
+
+            for(let i=1; i<rows.length; i++) {
+                const r = rows[i];
+                if(!r || !r[0]) continue;
+                
+                // Settings Zeile suchen
+                if(r[0].toString().trim() === "###SETTINGS###") {
+                    if(r[1]) document.getElementById('globalLimit').value = r[1];
+                    if(r[2]) document.getElementById('globalTime').value = r[2];
+                    settingsFound = true;
+                    continue;
+                }
+                // Intro Zeilen ignorieren (werden im Editor nicht unterstützt)
+                if(r[0].toString().trim() === "###INTRO###") continue;
+
+                // Frage parsen
+                let choices = [];
+                for(let k=1; k<=8; k++) if(r[k] && r[k].toString().trim() !== "") choices.push(r[k].toString().trim());
+                if(choices.length < 2) continue;
+
+                let correctStr = (r[9] !== undefined) ? r[9].toString() : "1";
+                // Excel: "1,3" (Basis 1) -> JS: [0, 2] (Basis 0)
+                let correct = correctStr.split(',').map(x => parseInt(x.trim()) - 1).filter(x => !isNaN(x) && x >= 0 && x < choices.length);
+
+                if(correct.length === 0) correct = [0]; // Fallback
+
+                newQs.push({
+                    q: r[0].toString().trim(),
+                    choices: choices,
+                    correct: correct,
+                    explain: r[10] ? r[10].toString().trim() : "",
+                    topic: r[11] ? r[11].toString().trim() : "Allgemein",
+                    img: r[12] ? r[12].toString().trim() : ""
+                });
+            }
+            
+            if(newQs.length === 0) return alert("Keine gültigen Fragen in der Excel-Datei gefunden.");
+            
+            questions = newQs;
+            renderList();
+            createNew();
+            let msg = newQs.length + " Fragen importiert!";
+            if(settingsFound) msg += "\nEinstellungen (Zeit/Limit) wurden übernommen.";
+            alert(msg);
+        }
+
+        function saveFile(type) {
+            if(questions.length === 0) return alert("Keine Fragen zum Speichern da!");
+
+            // Sicherstellen, dass aktuelle Änderungen übernommen sind, falls gerade editiert wird
+            if(currentIdx !== null) {
+                if(!confirm("Die aktuell im Editor offene Frage wurde noch nicht mit 'Übernehmen' gespeichert. Trotzdem fortfahren? (Änderungen an dieser Frage gehen verloren)")) {
+                    return;
+                }
+            }
+
+            const limit = parseInt(document.getElementById('globalLimit').value) || 0;
+            const time = parseInt(document.getElementById('globalTime').value) || 0;
+
+            if(type === 'uqz') {
+                // Verschlüsselt Speichern
+                const data = {
+                    questions: questions,
+                    settings: { limit: limit, time: time },
+                    intros: {} // Intros werden im einfachen Editor nicht unterstützt, leeres Objekt
+                };
+                // Encrypt
+                try {
+                    const jsonStr = JSON.stringify(data);
+                    // UTF-8 safe encoding before encryption
+                    const utf8Str = unescape(encodeURIComponent(jsonStr));
+                    const encrypted = btoa(xorCipher(utf8Str));
+                    download(encrypted, "Quiz_Secure.uqz", "text/plain");
+                } catch(e) { console.error(e); alert("Fehler beim Verschlüsseln: " + e.message); }
+
+            } else {
+                // Excel Speichern
+                if(typeof XLSX === 'undefined') {
+                    alert("Excel Bibliothek fehlt! (Internetverbindung?)");
+                    return;
+                }
+
+                const wsData = [
+                    ["Frage","A","B","C","D","E","F","G","H","Richtige (1-8)","Erklärung","Thema","Bild-URL"],
+                    ["###SETTINGS###", limit, time, "", "", "", "", "", "", "", "", "", ""]
+                ];
+
+                questions.forEach(q => {
+                    let row = [q.q];
+                    // Antworten auffüllen (max 8)
+                    for(let i=0; i<8; i++) row.push(q.choices[i] || "");
+                    // Richtige (Basis 0 -> Basis 1 für Excel Nutzer)
+                    row.push(q.correct.map(x=>x+1).join(','));
+                    row.push(q.explain);
+                    row.push(q.topic);
+                    row.push(q.img);
+                    wsData.push(row);
+                });
+
+                try {
+                    const wb = XLSX.utils.book_new();
+                    const ws = XLSX.utils.aoa_to_sheet(wsData);
+                    // Spaltenbreiten für bessere Lesbarkeit
+                    ws['!cols'] = [{wch:40}, {wch:15}, {wch:15},{wch:15},{wch:15},{wch:10},{wch:10},{wch:10},{wch:10}, {wch:15}, {wch:30}, {wch:15}, {wch:20}];
+                    XLSX.utils.book_append_sheet(wb, ws, "Quiz");
+                    XLSX.writeFile(wb, "Quiz_Export.xlsx");
+                } catch(e) { console.error(e); alert("Fehler beim Excel-Export"); }
+            }
+        }
+
+        function download(content, fileName, mimeType) {
+            const a = document.createElement("a");
+            const file = new Blob([content], {type: mimeType});
+            a.href = URL.createObjectURL(file);
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        }
+    </script>
+</body>
+</html>
